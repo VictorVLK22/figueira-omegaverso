@@ -1,6 +1,5 @@
 import {
   categories,
-  stages,
   normalize,
   seed,
   type Role,
@@ -79,13 +78,7 @@ export function applyChange(
   { action, fields: f }: Change,
 ): Trip {
   if (!f || typeof f !== "object" || Array.isArray(f)) deny("Dados inválidos.");
-  const participant = [
-    "item",
-    "quantity",
-    "shoppingCheck",
-    "taskCheck",
-    "issue",
-  ];
+  const participant = ["item", "quantity", "shoppingCheck", "issue"];
   if (
     role !== "admin" &&
     (!participant.includes(action) ||
@@ -113,18 +106,11 @@ export function applyChange(
     const item = d.items.find((x) => x.id === f.id);
     if (!item) deny("Produto não encontrado.");
     item.qty = num(f.qty, 0.01, 9999, false);
-  } else if (action === "shoppingCheck" || action === "taskCheck") {
-    const rows = action === "shoppingCheck" ? d.items : d.tasks;
-    const row = rows.find((x) => x.id === f.id);
+  } else if (action === "shoppingCheck") {
+    const row = d.items.find((x) => x.id === f.id);
     if (!row || typeof f.done !== "boolean") deny("Registro inválido.");
     row.done = f.done;
-  } else if (action === "task")
-    updateRow(d.tasks, f.id, {
-      name: str(f.name),
-      stage: choice(f.stage, stages),
-      done: d.tasks.find((x) => x.id === f.id)?.done ?? false,
-    });
-  else if (action === "expense")
+  } else if (action === "expense")
     updateRow(d.expenses, f.id, {
       name: str(f.name),
       date: date(f.date),
@@ -155,7 +141,6 @@ export function applyChange(
   else if (action === "remove") {
     const key = choice(f.collection, [
       "items",
-      "tasks",
       "events",
       "notices",
       "expenses",

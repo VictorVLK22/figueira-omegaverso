@@ -9,11 +9,9 @@ import {
   readSession,
   lifetime,
 } from "../lib/auth";
-test("a viagem real começa sem valores fictícios e só com itens e tarefas coletivos", () => {
+test("a viagem real começa sem valores fictícios e só com itens coletivos", () => {
   const d = seed();
   assert.equal(d.items.length, 21);
-  assert.equal(d.tasks.length, 27);
-  assert.equal(progress(d.tasks).count, 0);
   assert.equal(total(d), 0);
   assert.equal(d.settings.start, "");
   assert.equal(d.events.length, 0);
@@ -35,7 +33,7 @@ test("rateio em centavos inclui compras adicionais e informa resíduos com sinal
   assert.deepEqual(division(100, 3), { each: 33, difference: 1 });
   assert.equal(daysUntil("2027-01-01", "2026-12-31"), 1);
 });
-test("participante pode sugerir e atualizar produtos e tarefas, duplicatas são rejeitadas", () => {
+test("participante pode sugerir e atualizar produtos, duplicatas são rejeitadas", () => {
   const d = seed();
   const fields = {
     name: "Cuscuz",
@@ -62,12 +60,11 @@ test("participante pode sugerir e atualizar produtos e tarefas, duplicatas são 
       fields: { id: "p0", qty: 0 },
     }),
   );
-  assert.equal(
-    applyChange(d, "grupo", {
+  assert.throws(() =>
+    applyChange(d, "admin", {
       action: "taskCheck",
       fields: { id: "t00", done: true },
-    }).tasks[0].done,
-    true,
+    }),
   );
 });
 test("permissões administrativas e validações também se aplicam no servidor", () => {

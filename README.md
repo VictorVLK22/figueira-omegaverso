@@ -13,7 +13,7 @@ Para navegar com dados fictícios, defina `DEMO_MODE=true` e mantenha as duas va
 1. Crie um projeto no plano Free. Habilite a Data API, com o schema `public` exposto.
 2. Execute uma vez o conteúdo de `supabase/migrations/001_viagem.sql` no SQL Editor. A migration cria o schema privado `figueira`, as tabelas, as permissões e as funções RPC. Mantenha `figueira` fora da lista de schemas expostos.
 3. Preencha `SUPABASE_URL` com a URL HTTPS do projeto e `SUPABASE_SERVICE_ROLE_KEY` com a chave de servidor `sb_secret_…` ou a chave legada `service_role`. O Next.js acessa a Data API via HTTPS no servidor.
-4. Defina `DEMO_MODE=false`. A viagem começa com 21 sugestões de produtos, 27 tarefas, valores zerados e datas a definir. Os dados iniciais estão em `lib/model.ts`. A primeira alteração persiste a viagem no banco.
+4. Defina `DEMO_MODE=false`. A viagem começa com 21 sugestões de produtos, valores zerados e datas a definir. Os dados iniciais estão em `lib/model.ts`. A primeira alteração persiste a viagem no banco.
 
 A aplicação reúne os dados coletivos da viagem em um documento PostgreSQL com revisão. Uma leitura carrega o painel inteiro. As escritas exigem a revisão e a versão de acesso esperadas. Em conflito, a interface recebe o estado atualizado e pede a revisão da alteração. As chaves primárias indexam o registro ativo, os arquivos e as janelas de tentativas. O limite por coleção é 500 registros e o documento tem limite de 2 MB.
 

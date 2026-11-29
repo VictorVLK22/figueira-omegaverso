@@ -9,11 +9,6 @@ export const categories = [
   "Produtos de uso coletivo",
   "Outros itens essenciais",
 ] as const;
-export const stages = [
-  "Antes da viagem",
-  "Durante a viagem",
-  "Antes de ir embora",
-] as const;
 export const sections = [
   "inicio",
   "mercado",
@@ -35,7 +30,6 @@ export type Item = {
   note: string;
   done: boolean;
 };
-export type Task = { id: string; name: string; stage: string; done: boolean };
 export type Expense = { id: string; name: string; cents: number; date: string };
 export type Issue = { id: string; name: string; note: string; cents: number };
 export type Event = {
@@ -68,7 +62,6 @@ export type Trip = {
     rules: string;
   };
   items: Item[];
-  tasks: Task[];
   expenses: Expense[];
   issues: Issue[];
   events: Event[];
@@ -137,41 +130,6 @@ export function seed(demo = false): Trip {
     ["Sacos de lixo", 6, "pacote"],
     ["Desinfetante", 6, "L"],
   ];
-  const chores = [
-    [
-      "Verificar abastecimento de água",
-      "Conferir gás de cozinha",
-      "Verificar geladeira",
-      "Conferir chuveiros",
-      "Verificar ventiladores",
-      "Conferir iluminação",
-      "Verificar condições dos banheiros",
-      "Conferir produtos de limpeza",
-      "Verificar condições gerais da casa",
-    ],
-    [
-      "Manter a cozinha organizada",
-      "Lavar a louça",
-      "Retirar o lixo",
-      "Manter os banheiros limpos",
-      "Limpar a churrasqueira após o uso",
-      "Evitar desperdício de água",
-      "Evitar desperdício de energia",
-      "Manter áreas comuns organizadas",
-      "Cuidar dos móveis e equipamentos",
-    ],
-    [
-      "Recolher todo o lixo",
-      "Limpar a cozinha",
-      "Lavar a louça",
-      "Limpar a churrasqueira",
-      "Organizar os ambientes",
-      "Retirar alimentos perecíveis",
-      "Conferir portas e janelas",
-      "Desligar equipamentos desnecessários",
-      "Verificar as condições gerais da casa",
-    ],
-  ];
   return {
     settings: {
       start: demo ? "2027-01-15" : "",
@@ -201,14 +159,6 @@ export function seed(demo = false): Trip {
       done: demo && i < 8,
       note: "",
     })),
-    tasks: chores.flatMap((group, i) =>
-      group.map((name, j) => ({
-        id: "t" + i + j,
-        name,
-        stage: stages[i],
-        done: demo && i === 0 && j < 6,
-      })),
-    ),
     expenses: [],
     issues: [],
     events: demo

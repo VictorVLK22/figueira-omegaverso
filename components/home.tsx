@@ -47,8 +47,7 @@ export function Home() {
   const [photo, setPhoto] = useState(0);
   const now = useSyncExternalStore(clockSubscribe, todaySP, () => "");
   const s = d.settings,
-    market = progress(d.items),
-    house = progress(d.tasks);
+    market = progress(d.items);
   const left = now && s.start ? daysUntil(s.start, now) : null;
   const countdown =
     left === null
@@ -91,9 +90,10 @@ export function Home() {
       title: "Nossa casa",
       icon: House,
       tone: "amber",
-      value: house.percent + "%",
-      note: "das tarefas concluídas",
-      progress: house.percent,
+      value: money(d.issues.reduce((sum, issue) => sum + issue.cents, 0)),
+      note: "em manutenção",
+      foot:
+        d.issues.length === 1 ? "1 registro" : d.issues.length + " registros",
     },
   ] as const;
   const events = d.events.toSorted((a, b) =>

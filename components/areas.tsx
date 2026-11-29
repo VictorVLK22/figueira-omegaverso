@@ -16,7 +16,6 @@ import {
 } from "lucide-react";
 import {
   categories,
-  stages,
   dateBR,
   division,
   money,
@@ -27,7 +26,6 @@ import {
   type Item,
   type Event,
   type Notice,
-  type Task,
   type Issue,
   type Expense,
 } from "@/lib/model";
@@ -509,12 +507,6 @@ export function Puri() {
     </>
   );
 }
-function taskFields(x?: Task): Field[] {
-  return [
-    txt("name", "Tarefa coletiva", x?.name),
-    { key: "stage", label: "Etapa", options: stages, value: x?.stage },
-  ];
-}
 function issueFields(admin: boolean, x?: Issue): Field[] {
   return [
     txt("name", "Problema encontrado", x?.name),
@@ -523,9 +515,8 @@ function issueFields(admin: boolean, x?: Issue): Field[] {
   ];
 }
 export function House() {
-  const { data: d, change, role } = useTrip();
-  const p = progress(d.tasks),
-    admin = role === "admin";
+  const { data: d, role } = useTrip();
+  const admin = role === "admin";
   return (
     <>
       <Heading
@@ -538,59 +529,6 @@ export function House() {
         Vamos respeitar o espaço e valorizar o trabalho de quem cuida dele
         durante todo o ano.
       </p>
-      <div className="panel">
-        <div className="panelHead">
-          <div>
-            <h2>Cuidados da casa</h2>
-            <p>
-              {p.count} de {d.tasks.length} tarefas concluídas
-            </p>
-          </div>
-          {admin && (
-            <Entry label="Nova tarefa" action="task" fields={taskFields()} />
-          )}
-        </div>
-        <Bar value={p.percent} />
-        {stages.map((stage) => (
-          <details className="group" key={stage} open={stage === stages[0]}>
-            <summary>
-              {stage}{" "}
-              <small>
-                {d.tasks.filter((x) => x.stage === stage && x.done).length}/
-                {d.tasks.filter((x) => x.stage === stage).length}
-              </small>
-            </summary>
-            {d.tasks
-              .filter((x) => x.stage === stage)
-              .map((x) => (
-                <div className="listRow" key={x.id}>
-                  <Toggle
-                    done={x.done}
-                    label={x.name}
-                    onClick={() =>
-                      change("taskCheck", { id: x.id, done: !x.done })
-                    }
-                  />
-                  <span className={"grow " + (x.done ? "strike" : "")}>
-                    {x.name}
-                  </span>
-                  {admin && (
-                    <>
-                      <Entry
-                        label="Editar"
-                        id={x.id}
-                        action="task"
-                        fields={taskFields(x)}
-                        style="mini"
-                      />
-                      <Remove collection="tasks" id={x.id} />
-                    </>
-                  )}
-                </div>
-              ))}
-          </details>
-        ))}
-      </div>
       <section className="panel">
         <div className="panelHead">
           <h2>Reparos e manutenção</h2>
@@ -858,7 +796,7 @@ export function Admin() {
                   ["mercado", "Mercado"],
                   ["rateio", "Despesas e Pix"],
                   ["puri", "Arrecadação e Pix"],
-                  ["casa", "Tarefas e reparos"],
+                  ["casa", "Reparos da casa"],
                   ["programacao", "Programação"],
                   ["avisos", "Avisos e endereço"],
                 ] as const
@@ -874,7 +812,7 @@ export function Admin() {
             <p>
               {demo
                 ? "Na prévia, reiniciar restaura a lista básica nesta aba."
-                : "Arquive os dados atuais e comece uma viagem com a lista básica e os checklists iniciais. As sessões atuais serão encerradas."}
+                : "Arquive os dados atuais e comece uma viagem com a lista básica. As sessões atuais serão encerradas."}
             </p>
             <div className="actions">
               <Entry
