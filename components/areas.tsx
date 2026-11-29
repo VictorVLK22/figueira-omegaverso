@@ -379,7 +379,7 @@ export function Puri() {
         <span className="eyebrow">
           <Heart size={16} /> PARA O PURI
         </span>
-        <h1>Um gesto de gratidão ao Puri ❤️</h1>
+        <h1>Chegar junto com nosso amigo</h1>
         <p>Quem sempre cuida da gente também merece ser cuidado.</p>
         <small>Entardecer na Lagoa de Araruama</small>
       </div>

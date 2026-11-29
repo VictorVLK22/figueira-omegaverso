@@ -78,11 +78,11 @@ export function Home() {
     },
     {
       page: "puri",
-      title: "Para o Puri",
+      title: "Chegar junto com nosso amigo",
       icon: Heart,
       tone: "rose",
       value: money(s.donation),
-      note: "em doações informadas",
+      note: "em contribuições para o Puri",
       foot: s.goal ? "Meta de " + money(s.goal) : "Contribuição voluntária",
     },
     {
