@@ -133,11 +133,13 @@ export function Gate({
 export function TripApp({
   initial,
   revision,
+  offline = false,
   role,
   demo,
 }: {
   initial: Trip;
   revision: number;
+  offline?: boolean;
   role: Role;
   demo: boolean;
 }) {
@@ -176,6 +178,10 @@ export function TripApp({
     window.scrollTo({ top: 0, behavior: "instant" });
   }, []);
   async function change(action: string, fields: Fields) {
+    if (offline) {
+      say("Aguarde a conexão com o banco e recarregue para salvar.");
+      return false;
+    }
     if (lock.current) return false;
     lock.current = true;
     pending(true);
@@ -283,6 +289,15 @@ export function TripApp({
         </div>
       </header>
       <main id="conteudo" className="wrap content">
+        {offline && (
+          <aside className="callout" role="status">
+            Você está vendo a lista inicial. Os dados compartilhados e as
+            edições estarão disponíveis quando o banco conectar.{" "}
+            <button className="link" onClick={() => location.reload()}>
+              Atualizar
+            </button>
+          </aside>
+        )}
         <Screen />
       </main>
       <footer className="wrap footer">

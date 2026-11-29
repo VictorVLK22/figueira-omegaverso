@@ -8,24 +8,27 @@ export const demo = () =>
   !tursoConfigured() &&
   !process.env.SUPABASE_URL &&
   !process.env.SUPABASE_SERVICE_ROLE_KEY;
-export function config() {
+function databaseConfig() {
   const url = tursoConfigured()
       ? process.env.TURSO_DATABASE_URL
       : process.env.SUPABASE_URL,
     key = tursoConfigured()
       ? process.env.TURSO_AUTH_TOKEN
-      : process.env.SUPABASE_SERVICE_ROLE_KEY,
-    secret = process.env.SESSION_SECRET,
+      : process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url || !key) throw Error("Banco sem configuração.");
+  return { url, key };
+}
+export function config() {
+  const secret = process.env.SESSION_SECRET,
     admin = process.env.ADMIN_PASSWORD_HASH;
-  if (!url || !key || !secret || secret.length < 32 || !admin)
-    throw new Error("Configuração do servidor pendente.");
-  return { url, key, secret, admin };
+  if (!secret || secret.length < 32 || !admin) return null;
+  return { secret, admin };
 }
 export async function rpc<T>(
   name: string,
   body: Record<string, unknown>,
 ): Promise<T> {
-  const { url, key } = config();
+  const { url, key } = databaseConfig();
   if (tursoConfigured())
     return (await tursoOperation(tursoConnection(url, key), name, body)) as T;
   const r = await fetch(url.replace(/\/$/, "") + "/rest/v1/rpc/" + name, {

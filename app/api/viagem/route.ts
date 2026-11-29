@@ -34,6 +34,8 @@ export async function POST(request: NextRequest) {
     if (demo()) return reply({ error: "Prévia com dados de exemplo." }, 409);
     const cfg = config();
     if (b.action === "login") {
+      if (!cfg)
+        return reply({ error: "Acesso administrativo em configuração." }, 503);
       const role = b.role;
       if (
         role !== "admin" ||
@@ -57,10 +59,9 @@ export async function POST(request: NextRequest) {
       });
       return r;
     }
-    const session = readSession(
-      request.cookies.get(name)?.value ?? "",
-      cfg.secret,
-    );
+    const session = cfg
+      ? readSession(request.cookies.get(name)?.value ?? "", cfg.secret)
+      : null;
 
     const row = await snapshot();
     if (session && session.version !== row.epoch)

@@ -11,20 +11,26 @@ export default async function Page({
 }) {
   if (demo())
     return <TripApp initial={seed(true)} revision={0} role="admin" demo />;
-  let cfg;
-  try {
-    cfg = config();
-  } catch {
-    return <Gate configured={false} />;
-  }
-  const session = readSession(
-    (await cookies()).get("figueira_session")?.value ?? "",
-    cfg.secret,
-  );
+  const cfg = config();
+  const session = cfg
+    ? readSession(
+        (await cookies()).get("figueira_session")?.value ?? "",
+        cfg.secret,
+      )
+    : null;
   if ((await searchParams).admin === "1")
-    return <Gate configured />;
+    return <Gate configured={Boolean(cfg)} />;
   const row = await snapshot().catch(() => null);
-  if (!row) return <Gate configured unavailable />;
+  if (!row)
+    return (
+      <TripApp
+        initial={seed()}
+        role="grupo"
+        revision={0}
+        demo={false}
+        offline
+      />
+    );
   return (
     <TripApp
       initial={row.doc}
