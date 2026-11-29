@@ -1,13 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { applyChange, InputError } from "@/lib/actions";
 import { config, demo, rpc, snapshot } from "@/lib/db";
-import {
-  hashPassword,
-  issueSession,
-  lifetime,
-  matchPassword,
-  readSession,
-} from "@/lib/auth";
+import { issueSession, lifetime, matchPassword, readSession } from "@/lib/auth";
 import { seed } from "@/lib/model";
 const name = "figueira_session";
 const reply = (body: unknown, status = 200) =>
@@ -42,7 +36,7 @@ export async function POST(request: NextRequest) {
     if (b.action === "login") {
       const role = b.role;
       if (
-        (role !== "grupo" && role !== "admin") ||
+        role !== "admin" ||
         typeof b.password !== "string" ||
         b.password.length > 256
       )
@@ -50,24 +44,8 @@ export async function POST(request: NextRequest) {
       if (!(await rpc<boolean>("fig_throttle", { p_bucket: role })))
         return reply({ error: "Muitas tentativas. Aguarde 15 minutos." }, 429);
       const row = await snapshot();
-      if (
-        !(await matchPassword(
-          b.password,
-          role === "admin" ? cfg.admin : (row.group_hash ?? cfg.group),
-        ))
-      )
+      if (!(await matchPassword(b.password, cfg.admin)))
         return reply({ error: "Credencial inválida." }, 401);
-      if (
-        role === "admin" &&
-        (await matchPassword(b.password, row.group_hash ?? cfg.group))
-      )
-        return reply(
-          {
-            error:
-              "Configure credenciais diferentes para o grupo e o administrador.",
-          },
-          403,
-        );
       await rpc("fig_login_success", { p_bucket: role });
       const r = reply({ ok: true });
       r.cookies.set(name, issueSession(role, row.epoch, cfg.secret), {
@@ -83,37 +61,11 @@ export async function POST(request: NextRequest) {
       request.cookies.get(name)?.value ?? "",
       cfg.secret,
     );
-    if (!session) return reply({ error: "Entre novamente." }, 401);
+
     const row = await snapshot();
-    if (session.version !== row.epoch)
+    if (session && session.version !== row.epoch)
       return reply({ error: "Sessão encerrada. Entre novamente." }, 401);
     if (b.action === "read") return reply({ data: row.doc, rev: row.rev });
-    if (b.action === "rotate") {
-      if (session.role !== "admin")
-        return reply({ error: "Acesso administrativo necessário." }, 403);
-      const password = b.fields?.password;
-      if (
-        typeof password !== "string" ||
-        password.length < 12 ||
-        password.length > 128
-      )
-        return reply({ error: "Use um código de 12 a 128 caracteres." }, 400);
-      if (await matchPassword(password, cfg.admin))
-        return reply(
-          { error: "Escolha um código diferente da senha administrativa." },
-          400,
-        );
-      if (
-        !(await rpc("fig_rotate", {
-          expected_epoch: row.epoch,
-          new_hash: await hashPassword(password),
-        }))
-      )
-        return reply({ error: "O acesso foi alterado. Entre novamente." }, 409);
-      const r = reply({ reauth: true });
-      r.cookies.delete(name);
-      return r;
-    }
     if (!Number.isInteger(b.rev) || b.rev !== row.rev)
       return reply(
         {
@@ -124,10 +76,10 @@ export async function POST(request: NextRequest) {
         },
         409,
       );
-    const next = applyChange(row.doc, session.role, b);
+    const next = applyChange(row.doc, session?.role ?? "grupo", b);
     const ok = await rpc<boolean>("fig_save", {
       expected_rev: row.rev,
-      expected_epoch: session.version,
+      expected_epoch: row.epoch,
       new_doc: next,
       archive_old: b.action === "reset",
       previous_defaults: b.action === "reset" ? seed() : null,

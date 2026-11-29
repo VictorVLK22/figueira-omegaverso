@@ -50,8 +50,7 @@ export function Gate({
   configured: boolean;
   unavailable?: boolean;
 }) {
-  const [role, setRole] = useState<Role>("grupo"),
-    [error, setError] = useState(""),
+  const [error, setError] = useState(""),
     [busy, pending] = useState(false);
   return (
     <main className="gate">
@@ -66,20 +65,6 @@ export function Gate({
         <p>Sol, mar, amizade e boas histórias.</p>
         {configured && !unavailable ? (
           <>
-            <div className="chips">
-              {(["grupo", "admin"] as Role[]).map((x) => (
-                <button
-                  className={"mini " + (x === role ? "selected" : "")}
-                  onClick={() => {
-                    setRole(x);
-                    setError("");
-                  }}
-                  key={x}
-                >
-                  {x === "grupo" ? "Participante" : "Administrador"}
-                </button>
-              ))}
-            </div>
             <form
               className="form"
               onSubmit={async (e) => {
@@ -90,10 +75,11 @@ export function Gate({
                 try {
                   const { r, json } = await api({
                     action: "login",
-                    role,
+                    role: "admin",
                     password,
                   });
                   if (!r.ok) throw Error(json.error);
+                  history.replaceState(null, "", "/#administracao");
                   location.reload();
                 } catch (err) {
                   setError(
@@ -104,7 +90,7 @@ export function Gate({
               }}
             >
               <label>
-                {role === "grupo" ? "Código do grupo" : "Senha administrativa"}
+                Senha administrativa
                 <input
                   name="password"
                   type="password"
@@ -351,7 +337,7 @@ export function TripApp({
               <Settings size={16} />
               Administração
             </button>
-            {!demo && (
+            {!demo && role === "admin" && (
               <button
                 className="btn"
                 onClick={async () => {

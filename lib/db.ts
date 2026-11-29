@@ -16,11 +16,10 @@ export function config() {
       ? process.env.TURSO_AUTH_TOKEN
       : process.env.SUPABASE_SERVICE_ROLE_KEY,
     secret = process.env.SESSION_SECRET,
-    admin = process.env.ADMIN_PASSWORD_HASH,
-    group = process.env.INITIAL_GROUP_CODE_HASH;
-  if (!url || !key || !secret || secret.length < 32 || !admin || !group)
+    admin = process.env.ADMIN_PASSWORD_HASH;
+  if (!url || !key || !secret || secret.length < 32 || !admin)
     throw new Error("Configuração do servidor pendente.");
-  return { url, key, secret, admin, group };
+  return { url, key, secret, admin };
 }
 export async function rpc<T>(
   name: string,

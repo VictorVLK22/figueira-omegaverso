@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import Image from "next/image";
 import { useState } from "react";
 import {
@@ -746,9 +747,9 @@ export function Admin() {
       {role !== "admin" ? (
         <div className="panel">
           <h2>Acesso administrativo</h2>
-          <p>
-            Saia do acesso do grupo e entre com a credencial de administrador.
-          </p>
+          <Link prefetch={false} className="btn" href="/?admin=1">
+            Entrar como administrador
+          </Link>
         </div>
       ) : (
         <>
@@ -773,19 +774,6 @@ export function Admin() {
                   count("people", "Participantes", s.people),
                 ]}
               />
-              {!demo && (
-                <Entry
-                  label="Alterar código do grupo"
-                  action="rotate"
-                  fields={[
-                    {
-                      key: "password",
-                      label: "Novo código (12 caracteres ou mais)",
-                      type: "password",
-                    },
-                  ]}
-                />
-              )}
             </div>
           </div>
           <div className="panel">

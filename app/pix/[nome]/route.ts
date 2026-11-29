@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { config, demo, snapshot } from "@/lib/db";
-import { readSession } from "@/lib/auth";
+import { demo, snapshot } from "@/lib/db";
 export async function GET(
   req: NextRequest,
   { params }: { params: Promise<{ nome: string }> },
@@ -11,15 +10,8 @@ export async function GET(
   };
   try {
     if (demo()) return new NextResponse(null, { status: 404, headers });
-    const session = readSession(
-      req.cookies.get("figueira_session")?.value ?? "",
-      config().secret,
-    );
-    if (!session) return new NextResponse(null, { status: 401, headers });
     const row = await snapshot(),
       { nome } = await params;
-    if (row.epoch !== session.version)
-      return new NextResponse(null, { status: 401, headers });
     if (row.doc.settings.qr !== "/pix/" + nome)
       return new NextResponse(null, { status: 404, headers });
     const encoded = process.env.PURI_QR_BASE64;

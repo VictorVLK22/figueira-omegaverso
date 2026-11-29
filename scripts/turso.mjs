@@ -42,7 +42,6 @@ if (!process.env.SESSION_SECRET)
   assign("SESSION_SECRET", randomBytes(48).toString("base64url"));
 for (const [key, label] of [
   ["ADMIN_PASSWORD_HASH", "Senha administrativa"],
-  ["INITIAL_GROUP_CODE_HASH", "Código do grupo"],
 ]) {
   if (process.env[key]) continue;
   const password = randomBytes(18).toString("base64url"),
