@@ -13,9 +13,11 @@
     "typecheck": "tsc --noEmit",
     "test": "tsx --test tests/*.test.ts",
     "segredo": "node scripts/segredo.mjs",
-    "test:ui": "node tests/interface.mjs"
+    "test:ui": "node tests/interface.mjs",
+    "turso:setup": "node --env-file=.env.local scripts/turso.mjs"
   },
   "dependencies": {
+    "@libsql/client": "^0.18.0",
     "lucide-react": "^0.577.0",
     "next": "^16.0.0",
     "react": "^19.2.0",

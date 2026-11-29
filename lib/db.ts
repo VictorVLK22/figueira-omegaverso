@@ -1,12 +1,20 @@
 import "server-only";
 import { seed, type Trip } from "./model";
+import { tursoConnection, tursoOperation } from "./turso";
+const tursoConfigured = () =>
+  Boolean(process.env.TURSO_DATABASE_URL || process.env.TURSO_AUTH_TOKEN);
 export const demo = () =>
   process.env.DEMO_MODE === "true" &&
+  !tursoConfigured() &&
   !process.env.SUPABASE_URL &&
   !process.env.SUPABASE_SERVICE_ROLE_KEY;
 export function config() {
-  const url = process.env.SUPABASE_URL,
-    key = process.env.SUPABASE_SERVICE_ROLE_KEY,
+  const url = tursoConfigured()
+      ? process.env.TURSO_DATABASE_URL
+      : process.env.SUPABASE_URL,
+    key = tursoConfigured()
+      ? process.env.TURSO_AUTH_TOKEN
+      : process.env.SUPABASE_SERVICE_ROLE_KEY,
     secret = process.env.SESSION_SECRET,
     admin = process.env.ADMIN_PASSWORD_HASH,
     group = process.env.INITIAL_GROUP_CODE_HASH;
@@ -19,6 +27,8 @@ export async function rpc<T>(
   body: Record<string, unknown>,
 ): Promise<T> {
   const { url, key } = config();
+  if (tursoConfigured())
+    return (await tursoOperation(tursoConnection(url, key), name, body)) as T;
   const r = await fetch(url.replace(/\/$/, "") + "/rest/v1/rpc/" + name, {
     method: "POST",
     headers: {

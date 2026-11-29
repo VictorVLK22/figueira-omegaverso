@@ -8,6 +8,14 @@ Use Node.js 24 LTS e npm. Instale as versões registradas no lockfile com `npm c
 
 Para navegar com dados fictícios, defina `DEMO_MODE=true` e mantenha as duas variáveis do Supabase vazias. A prévia permite experimentar os controles administrativos em memória. Recarregar a página descarta as mudanças. Com o banco configurado, o servidor sempre exige autenticação para abrir a viagem.
 
+## Conectar ao Turso
+
+No painel Turso Cloud, crie um banco chamado `figueira-omegaverso`. Copie a URL exibida pelo banco e gere um token de banco com permissão de leitura e escrita. Preencha `TURSO_DATABASE_URL` e `TURSO_AUTH_TOKEN` no arquivo privado `.env.local`. Mantenha `DEMO_MODE=false`.
+
+Execute `npm run turso:setup` na pasta do projeto. O comando cria as tabelas, verifica a leitura e prepara os segredos locais ausentes. Guarde a senha administrativa e o código do grupo mostrados na primeira execução. Você pode repetir o comando com a mesma configuração. Ele preserva a viagem e as credenciais configuradas.
+
+Execute `npm run dev` e entre como administrador. Na Vercel, cadastre a URL, o token, `SESSION_SECRET`, `ADMIN_PASSWORD_HASH`, `INITIAL_GROUP_CODE_HASH` e `DEMO_MODE=false` nas variáveis do projeto e faça novo deploy. O servidor usa o Turso quando uma das variáveis Turso está preenchida. Os registros anteriores do Supabase permanecem no banco de origem. No Turso, as viagens arquivadas ficam em `fig_archives`.
+
 ## Configurar o Supabase
 
 1. Crie um projeto no plano Free. Habilite a Data API, com o schema `public` exposto.
