@@ -109,6 +109,9 @@ test("permissões administrativas e validações também se aplicam no servidor"
 });
 test("nova viagem exige confirmação; doação só muda por edição administrativa", () => {
   const d = seed(true);
+  assert.equal(total(d), 0);
+  assert.equal(d.settings.donation, 0);
+  assert.equal(d.settings.goal, 0);
   assert.throws(() =>
     applyChange(d, "admin", { action: "reset", fields: { confirm: "" } }),
   );
