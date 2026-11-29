@@ -116,6 +116,16 @@ export function Home() {
         </h1>
         <p>Sol, mar, amizade e boas histórias.</p>
         <div className="heroMeta">
+          <a
+            className="heroMap"
+            href="https://www.google.com/maps/place/R.+Manoel+Coelho,+20+-+Figueira,+Arraial+do+Cabo+-+RJ,+28930-000/@-22.944208,-42.1822799,17z/data=!3m1!4b1!4m6!3m5!1s0x97144bd2718a2f:0x790bc3c38a108dbd!8m2!3d-22.944213!4d-42.179705!16s%2Fg%2F11f3nj3wrj?hl=pt-BR"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Abrir Rua Manoel Coelho, 20, no Google Maps"
+          >
+            <MapPin size={16} aria-hidden="true" />
+            Rua Manoel Coelho, 20 · Ver mapa
+          </a>
           <span>
             <CalendarDays size={16} />
             {s.start
