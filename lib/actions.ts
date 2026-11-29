@@ -78,11 +78,11 @@ export function applyChange(
   { action, fields: f }: Change,
 ): Trip {
   if (!f || typeof f !== "object" || Array.isArray(f)) deny("Dados inválidos.");
-  const participant = ["item", "quantity", "shoppingCheck", "issue"];
   if (
     role !== "admin" &&
-    (!participant.includes(action) ||
-      ((action === "issue" || action === "item") && f.id))
+    (action === "reset" ||
+      action === "donation" ||
+      (action === "split" && "pix" in f))
   )
     deny("Esta alteração exige acesso administrativo.");
   const d = structuredClone(current);
@@ -120,7 +120,7 @@ export function applyChange(
     updateRow(d.issues, f.id, {
       name: str(f.name),
       note: opt(f.note),
-      cents: role === "admin" ? cents(f.amount || "0") : 0,
+      cents: cents(f.amount || "0"),
     });
   else if (action === "event") {
     const time = str(f.time, 5);
@@ -158,9 +158,30 @@ export function applyChange(
     Object.assign(d.settings, {
       base: cents(f.base),
       split: num(f.split, 1, 1000),
-      pix: opt(f.pix, 150),
+      pix: role === "admin" && "pix" in f ? opt(f.pix, 150) : d.settings.pix,
       note: opt(f.note),
     });
+  } else if (action === "reportDonation") {
+    const amount = cents(f.amount);
+    if (!amount || f.transferred !== true)
+      deny("Confirme o Pix realizado e informe um valor positivo.");
+    if (
+      !(d.settings.donationPix || d.settings.qr) ||
+      f.pix !== d.settings.donationPix ||
+      f.qr !== d.settings.qr
+    )
+      deny("Confira o Pix atual do Puri.");
+    const receipt = str(f.receipt, 36);
+    if (
+      !/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(
+        receipt,
+      )
+    )
+      deny("Confirmação inválida.");
+    const recent = d.recentDonationRequests ?? [];
+    if (recent.includes(receipt)) return d;
+    d.settings.donation += amount;
+    d.recentDonationRequests = [...recent.slice(-255), receipt];
   } else if (action === "donation") {
     const qr = opt(f.qr, 180);
     if (qr && !/^\/pix\/[a-zA-Z0-9_-]+\.(png|webp)$/.test(qr))

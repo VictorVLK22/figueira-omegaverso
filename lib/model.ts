@@ -42,6 +42,7 @@ export type Event = {
 };
 export type Notice = { id: string; name: string; note: string; kind: string };
 export type Trip = {
+  recentDonationRequests?: string[];
   settings: {
     start: string;
     end: string;
@@ -67,7 +68,7 @@ export type Trip = {
   events: Event[];
   notices: Notice[];
 };
-export type Collection = Exclude<keyof Trip, "settings">;
+export type Collection = Exclude<keyof Trip, "settings" | "recentDonationRequests">;
 export const money = (cents: number) =>
   new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(
     cents / 100,

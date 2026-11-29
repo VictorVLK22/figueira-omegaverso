@@ -114,7 +114,7 @@ function itemFields(x?: Item): Field[] {
   ];
 }
 export function Market() {
-  const { data: d, role, change } = useTrip();
+  const { data: d, change } = useTrip();
   const [q, query] = useState(""),
     [category, filter] = useState("");
   const m = progress(d.items);
@@ -214,18 +214,16 @@ export function Market() {
               fields={[itemFields(x)[1]]}
               style="mini"
             />
-            {role === "admin" && (
-              <>
-                <Entry
-                  label="Editar"
-                  action="item"
-                  id={x.id}
-                  fields={itemFields(x)}
-                  style="mini"
-                />
-                <Remove collection="items" id={x.id} />
-              </>
-            )}
+            <>
+              <Entry
+                label="Editar"
+                action="item"
+                id={x.id}
+                fields={itemFields(x)}
+                style="mini"
+              />
+              <Remove collection="items" id={x.id} />
+            </>
           </div>
         ))}
         {!rows.length && <p className="empty">Nenhum produto encontrado.</p>}
@@ -264,7 +262,7 @@ export function Split() {
   const s = d.settings,
     all = total(d),
     share = division(all, s.split);
-  const edit = role === "admin";
+
   return (
     <>
       <Heading
@@ -316,30 +314,28 @@ export function Split() {
               (s.pix ? " Pix: " + s.pix : "")
             }
           />
-          {edit && (
-            <Entry
-              label="Editar rateio"
-              action="split"
-              fields={[
-                amount("base", "Compra principal (R$)", s.base),
-                count("split", "Pessoas no rateio", s.split),
-                txt("pix", "Chave Pix", s.pix, true),
-                area("note", "Observação", s.note),
-              ]}
-            />
-          )}
+          <Entry
+            label="Editar rateio"
+            action="split"
+            fields={[
+              amount("base", "Compra principal (R$)", s.base),
+              count("split", "Pessoas no rateio", s.split),
+              ...(role === "admin"
+                ? [txt("pix", "Chave Pix", s.pix, true)]
+                : []),
+              area("note", "Observação", s.note),
+            ]}
+          />
         </div>
       </div>
       <section className="panel">
         <div className="panelHead">
           <h2>Despesas coletivas</h2>
-          {edit && (
-            <Entry
-              label="Adicionar compra"
-              action="expense"
-              fields={expenseFields()}
-            />
-          )}
+          <Entry
+            label="Adicionar compra"
+            action="expense"
+            fields={expenseFields()}
+          />
         </div>
         <div className="listRow">
           <div className="grow">
@@ -355,18 +351,16 @@ export function Split() {
                 {dateBR(e.date)} · {money(e.cents)}
               </p>
             </div>
-            {edit && (
-              <>
-                <Entry
-                  label="Editar"
-                  id={e.id}
-                  action="expense"
-                  fields={expenseFields(e)}
-                  style="mini"
-                />
-                <Remove collection="expenses" id={e.id} />
-              </>
-            )}
+            <>
+              <Entry
+                label="Editar"
+                id={e.id}
+                action="expense"
+                fields={expenseFields(e)}
+                style="mini"
+              />
+              <Remove collection="expenses" id={e.id} />
+            </>
           </div>
         ))}
       </section>
@@ -374,10 +368,11 @@ export function Split() {
   );
 }
 export function Puri() {
-  const { data: d, role } = useTrip();
+  const { data: d, role, change, busy, say } = useTrip();
   const s = d.settings;
   const [value, pick] = useState<number | null>(null),
-    [open, setOpen] = useState(false);
+    [open, setOpen] = useState(false),
+    [receipt, setReceipt] = useState("");
   return (
     <>
       <div className="puriCover">
@@ -426,7 +421,7 @@ export function Puri() {
         <section className="panel">
           <h2>Contribuição voluntária</h2>
           <strong className="big">{money(s.donation)}</strong>
-          <p>arrecadados para o Puri</p>
+          <p>em contribuições informadas para o Puri</p>
           {s.goal > 0 && (
             <>
               <Bar
@@ -450,7 +445,13 @@ export function Puri() {
               </button>
             ))}
           </div>
-          <button className="btn primary" onClick={() => setOpen(true)}>
+          <button
+            className="btn primary"
+            onClick={() => {
+              setReceipt(crypto.randomUUID());
+              setOpen(true);
+            }}
+          >
             <Heart size={16} />
             Contribuir com carinho
           </button>
@@ -484,8 +485,8 @@ export function Puri() {
         <Modal title="Contribuir com carinho" close={() => setOpen(false)}>
           <p>
             {value ? "Sugestão selecionada: " + money(value * 100) + ". " : ""}
-            Faça o Pix diretamente no seu banco. A organização atualiza o total
-            após a confirmação.
+            Faça o Pix para o Puri no aplicativo do seu banco. Depois, informe o
+            valor enviado para atualizar o total do grupo.
           </p>
           <p className="pix">
             {s.donationPix || "A chave Pix do Puri ainda não foi configurada."}
@@ -502,22 +503,70 @@ export function Puri() {
           <div className="actions">
             <CopyPix pix={s.donationPix} />
           </div>
-          <p>Obrigado pelo carinho com o Puri! ❤️</p>
+          {(s.donationPix || s.qr) && (
+            <form
+              className="form"
+              onSubmit={async (e) => {
+                e.preventDefault();
+                const amount = String(
+                  new FormData(e.currentTarget).get("amount"),
+                );
+                if (
+                  await change("reportDonation", {
+                    amount,
+                    receipt,
+                    transferred: true,
+                    pix: s.donationPix,
+                    qr: s.qr,
+                  })
+                ) {
+                  setOpen(false);
+                  say("Obrigado! Sua contribuição foi incluída no total.");
+                }
+              }}
+            >
+              <label>
+                Valor enviado (R$)
+                <input
+                  name="amount"
+                  type="number"
+                  min="0.01"
+                  max="9999999.99"
+                  step="0.01"
+                  defaultValue={value ?? ""}
+                  required
+                />
+              </label>
+              <label>
+                <span>
+                  <input
+                    type="checkbox"
+                    required
+                    style={{ width: "auto", minHeight: 0 }}
+                  />{" "}
+                  Já transferi este valor para o Puri.
+                </span>
+              </label>
+              <button disabled={busy} className="btn primary">
+                Registrar contribuição
+              </button>
+            </form>
+          )}
         </Modal>
       )}
     </>
   );
 }
-function issueFields(admin: boolean, x?: Issue): Field[] {
+function issueFields(x?: Issue): Field[] {
   return [
     txt("name", "Problema encontrado", x?.name),
     area("note", "Observação de reparo", x?.note),
-    ...(admin ? [amount("amount", "Gasto de manutenção (R$)", x?.cents)] : []),
+    amount("amount", "Gasto de manutenção (R$)", x?.cents),
   ];
 }
 export function House() {
-  const { data: d, role } = useTrip();
-  const admin = role === "admin";
+  const { data: d } = useTrip();
+
   return (
     <>
       <Heading
@@ -536,7 +585,7 @@ export function House() {
           <Entry
             label="Registrar problema"
             action="issue"
-            fields={issueFields(admin)}
+            fields={issueFields()}
           />
         </div>
         <p>
@@ -551,18 +600,16 @@ export function House() {
                 {x.note} · {money(x.cents)}
               </p>
             </div>
-            {admin && (
-              <>
-                <Entry
-                  label="Editar"
-                  id={x.id}
-                  action="issue"
-                  fields={issueFields(admin, x)}
-                  style="mini"
-                />
-                <Remove collection="issues" id={x.id} />
-              </>
-            )}
+            <>
+              <Entry
+                label="Editar"
+                id={x.id}
+                action="issue"
+                fields={issueFields(x)}
+                style="mini"
+              />
+              <Remove collection="issues" id={x.id} />
+            </>
           </div>
         ))}
       </section>
@@ -584,7 +631,7 @@ function eventFields(d: string, x?: Event): Field[] {
   ];
 }
 export function Agenda() {
-  const { data: d, role } = useTrip();
+  const { data: d } = useTrip();
   return (
     <>
       <Heading
@@ -595,13 +642,11 @@ export function Agenda() {
       <section className="panel">
         <div className="panelHead">
           <h2>Agenda da viagem</h2>
-          {role === "admin" && (
-            <Entry
-              label="Nova atividade"
-              action="event"
-              fields={eventFields(d.settings.start)}
-            />
-          )}
+          <Entry
+            label="Nova atividade"
+            action="event"
+            fields={eventFields(d.settings.start)}
+          />
         </div>
         {!d.events.length && (
           <p className="empty">Nenhuma atividade cadastrada.</p>
@@ -619,18 +664,16 @@ export function Agenda() {
                 <p>{x.place}</p>
                 {x.note && <p>{x.note}</p>}
               </div>
-              {role === "admin" && (
-                <>
-                  <Entry
-                    label="Editar"
-                    id={x.id}
-                    action="event"
-                    fields={eventFields(d.settings.start, x)}
-                    style="mini"
-                  />
-                  <Remove collection="events" id={x.id} />
-                </>
-              )}
+              <>
+                <Entry
+                  label="Editar"
+                  id={x.id}
+                  action="event"
+                  fields={eventFields(d.settings.start, x)}
+                  style="mini"
+                />
+                <Remove collection="events" id={x.id} />
+              </>
             </div>
           ))}
       </section>
@@ -652,7 +695,7 @@ function noticeFields(x?: Notice): Field[] {
   ];
 }
 export function Notices() {
-  const { data: d, role } = useTrip();
+  const { data: d } = useTrip();
   const s = d.settings;
   return (
     <>
@@ -665,13 +708,11 @@ export function Notices() {
         <section className="panel">
           <div className="panelHead">
             <h2>Mural de avisos</h2>
-            {role === "admin" && (
-              <Entry
-                label="Publicar aviso"
-                action="notice"
-                fields={noticeFields()}
-              />
-            )}
+            <Entry
+              label="Publicar aviso"
+              action="notice"
+              fields={noticeFields()}
+            />
           </div>
           {!d.notices.length && <p className="empty">Ainda não há avisos.</p>}
           {d.notices.toReversed().map((x) => (
@@ -681,18 +722,16 @@ export function Notices() {
                 <h3>{x.name}</h3>
                 <p>{x.note}</p>
               </div>
-              {role === "admin" && (
-                <>
-                  <Entry
-                    label="Editar"
-                    id={x.id}
-                    action="notice"
-                    fields={noticeFields(x)}
-                    style="mini"
-                  />
-                  <Remove collection="notices" id={x.id} />
-                </>
-              )}
+              <>
+                <Entry
+                  label="Editar"
+                  id={x.id}
+                  action="notice"
+                  fields={noticeFields(x)}
+                  style="mini"
+                />
+                <Remove collection="notices" id={x.id} />
+              </>
             </div>
           ))}
         </section>
@@ -713,18 +752,16 @@ export function Notices() {
               Google Maps
             </a>
           )}
-          {role === "admin" && (
-            <Entry
-              label="Editar informações"
-              action="house"
-              fields={[
-                ...Object.entries(houseLabels).map(([k, l]) =>
-                  area(k, l, s[k as keyof typeof houseLabels]),
-                ),
-                txt("maps", "Link do Google Maps", s.maps, true),
-              ]}
-            />
-          )}
+          <Entry
+            label="Editar informações"
+            action="house"
+            fields={[
+              ...Object.entries(houseLabels).map(([k, l]) =>
+                area(k, l, s[k as keyof typeof houseLabels]),
+              ),
+              txt("maps", "Link do Google Maps", s.maps, true),
+            ]}
+          />
         </section>
       </div>
       <p className="callout">
@@ -751,50 +788,50 @@ export function Admin() {
             Entrar como administrador
           </Link>
         </div>
-      ) : (
-        <>
-          <div className="panel">
-            <h2>Configurações da viagem</h2>
-            <p>
-              {dateBR(s.start)} – {dateBR(s.end)} · {s.people || 0}{" "}
-              participantes
-            </p>
-            <div className="actions">
-              <Entry
-                label="Datas e participantes"
-                action="trip"
-                fields={[
-                  {
-                    key: "start",
-                    label: "Chegada",
-                    type: "date",
-                    value: s.start,
-                  },
-                  { key: "end", label: "Retorno", type: "date", value: s.end },
-                  count("people", "Participantes", s.people),
-                ]}
-              />
-            </div>
+      ) : null}
+      <>
+        <div className="panel">
+          <h2>Configurações da viagem</h2>
+          <p>
+            {dateBR(s.start)} – {dateBR(s.end)} · {s.people || 0} participantes
+          </p>
+          <div className="actions">
+            <Entry
+              label="Datas e participantes"
+              action="trip"
+              fields={[
+                {
+                  key: "start",
+                  label: "Chegada",
+                  type: "date",
+                  value: s.start,
+                },
+                { key: "end", label: "Retorno", type: "date", value: s.end },
+                count("people", "Participantes", s.people),
+              ]}
+            />
           </div>
-          <div className="panel">
-            <h2>Gerenciar a viagem</h2>
-            <div className="actions">
-              {(
-                [
-                  ["mercado", "Mercado"],
-                  ["rateio", "Despesas e Pix"],
-                  ["puri", "Arrecadação e Pix"],
-                  ["casa", "Reparos da casa"],
-                  ["programacao", "Programação"],
-                  ["avisos", "Avisos e endereço"],
-                ] as const
-              ).map(([id, title]) => (
-                <button className="btn" onClick={() => go(id)} key={id}>
-                  {title}
-                </button>
-              ))}
-            </div>
+        </div>
+        <div className="panel">
+          <h2>Gerenciar a viagem</h2>
+          <div className="actions">
+            {(
+              [
+                ["mercado", "Mercado"],
+                ["rateio", "Despesas e Pix"],
+                ["puri", "Arrecadação e Pix"],
+                ["casa", "Reparos da casa"],
+                ["programacao", "Programação"],
+                ["avisos", "Avisos e endereço"],
+              ] as const
+            ).map(([id, title]) => (
+              <button className="btn" onClick={() => go(id)} key={id}>
+                {title}
+              </button>
+            ))}
           </div>
+        </div>
+        {role === "admin" && (
           <div className="panel">
             <h2>Próxima viagem</h2>
             <p>
@@ -810,8 +847,8 @@ export function Admin() {
               />
             </div>
           </div>
-        </>
-      )}
+        )}
+      </>
     </>
   );
 }

@@ -82,7 +82,7 @@ export function Home() {
       icon: Heart,
       tone: "rose",
       value: money(s.donation),
-      note: "arrecadados",
+      note: "em doações informadas",
       foot: s.goal ? "Meta de " + money(s.goal) : "Contribuição voluntária",
     },
     {

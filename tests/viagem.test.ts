@@ -78,7 +78,7 @@ test("permissões administrativas e validações também se aplicam no servidor"
     "remove",
     "task",
     "notice",
-    "house",
+
     "expense",
     "rotate",
   ])
@@ -105,9 +105,9 @@ test("permissões administrativas e validações também se aplicam no servidor"
     action: "issue",
     fields: { name: "Chuveiro", note: "Precisa de revisão", amount: "150" },
   });
-  assert.equal(n.issues[0].cents, 0);
+  assert.equal(n.issues[0].cents, 15000);
 });
-test("nova viagem exige confirmação; doação só muda por edição administrativa", () => {
+test("nova viagem exige confirmação; administração pode corrigir o total", () => {
   const d = seed(true);
   assert.equal(total(d), 0);
   assert.equal(d.settings.donation, 0);
@@ -145,5 +145,35 @@ test("senhas com sal e sessões autenticadas, com expiração e proteção do pa
   assert.equal(
     readSession(token, "segredo-de-teste", 100000 + lifetime * 1000),
     null,
+  );
+});
+test("participantes registram Pix uma vez e não alteram a chave", () => {
+  const d = seed();
+  d.settings.donationPix = "pix-do-puri";
+  const report = {
+    action: "reportDonation",
+    fields: {
+      transferred: true,
+      receipt: crypto.randomUUID(),
+      pix: "pix-do-puri",
+      qr: "",
+      amount: "17.75",
+    },
+  };
+  const n = applyChange(d, "grupo", report);
+  assert.equal(n.settings.donation, 1775);
+  assert.equal(applyChange(n, "grupo", report).settings.donation, 1775);
+  assert.throws(() =>
+    applyChange(d, "grupo", {
+      action: "split",
+      fields: { base: "0", split: 1, pix: "outra" },
+    }),
+  );
+  assert.equal(
+    applyChange(d, "grupo", {
+      action: "split",
+      fields: { base: "12", split: 2 },
+    }).settings.base,
+    1200,
   );
 });

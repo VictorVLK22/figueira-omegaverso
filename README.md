@@ -39,7 +39,7 @@ O banco tem RLS habilitada nas três tabelas e permissões revogadas para `anon`
 ## Mercado, Pix e arquivo
 
 - O rateio soma a compra principal e as compras adicionais em centavos inteiros, calcula o valor por pessoa e apresenta a diferença de arredondamento. As despesas de manutenção ficam na área da casa.
-- A arrecadação do Puri é atualizada manualmente pelo administrador após a confirmação bancária. A seleção de um valor, a cópia do Pix e o WhatsApp só ajudam o grupo a concluir a operação fora do aplicativo.
+- Cada participante faz o Pix no banco e informa o valor transferido para atualizar a arrecadação do Puri. O total é autodeclarado. O administrador configura as chaves e pode reconciliar o total com o extrato. Qualquer participante pode editar as informações e despesas coletivas.
 - Para usar um QR Pix autorizado, defina `PURI_QR_BASE64` com o PNG ou WebP compacto codificado em Base64, sem prefixo de URL. Em **Para o Puri → Configurar arrecadação**, preencha o caminho `/pix/puri.png` ou `/pix/puri.webp`. O QR configurado fica disponível aos participantes pelo link. Use uma imagem pequena o suficiente para a cota de variáveis de ambiente da hospedagem. Deixe os dois campos vazios para usar só a chave.
 - **Administração → Arquivar e reiniciar** exige digitar `ARQUIVAR`. O banco arquiva o documento anterior e cria a nova viagem na mesma transação. O organizador pode consultar os arquivos pelo SQL Editor com `select id, created_at, doc from figueira.archives order by created_at desc;`. Os arquivos contêm informações privadas da viagem.
 - Os botões de WhatsApp preparam a mensagem. O participante escolhe o destinatário e confirma o envio.
