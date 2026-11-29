@@ -189,12 +189,6 @@ export function seed(demo = false): Trip {
             note: "Confira a lista do mercado antes de sugerir novos produtos.",
             kind: "Mercado",
           },
-          {
-            id: "n2",
-            name: "Cuidados com a casa",
-            note: "Vamos economizar água durante a estadia.",
-            kind: "Casa",
-          },
         ]
       : [],
   };
